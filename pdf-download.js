@@ -433,6 +433,8 @@ const PDF_CFG={"styles":{"base":{"version":8,"sprite":"https://cdn.arcgis.com/sh
   const C = PDF_CFG;
   const COL = Object.fromEntries(D.schoolColumns.map((c, i) => [c, i]));
   const F = (r, c) => r[COL[c]];
+  // the name beside a school's dot on the map: its short list name, so long names stay clear of the title card (item 153)
+  const mapLabel = r => (D.listNames && D.listNames[F(r, 'id')]) || F(r, 'name');
   const [OX, OY] = D.origin;
   const W = 794, H = 480, LEFT = 470, RIGHT = 57, R = 3;     // map size and title card (px); R: image resolution
   const INK = '#1d2433', NAVY = '#233C7B', HI = '#2CA9E0';
@@ -558,7 +560,7 @@ const PDF_CFG={"styles":{"base":{"version":8,"sprite":"https://cdn.arcgis.com/sh
     let lab = null;
     if (o.hi) {
       g.font = "700 15px 'Source Sans 3'";
-      const tw = g.measureText(F(o.hi, 'name')).width, [hx0, hy] = px(F(o.hi, 'x'), F(o.hi, 'y'));
+      const tw = g.measureText(mapLabel(o.hi)).width, [hx0, hy] = px(F(o.hi, 'x'), F(o.hi, 'y'));
       const hx = Math.min(Math.max(hx0, LEFT + 8 + tw / 2), W - 8 - tw / 2);
       const dots = o.rows.filter(r => r !== o.hi).map(r => [...px(F(r, 'x'), F(r, 'y')), rad(r)]);
       const clash = ty => {
@@ -609,8 +611,8 @@ const PDF_CFG={"styles":{"base":{"version":8,"sprite":"https://cdn.arcgis.com/sh
       g.beginPath(); g.arc(lab.x, lab.hy, 7, 0, 2 * Math.PI); g.fillStyle = HI; g.fill();
       g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.stroke();
       g.font = "700 15px 'Source Sans 3'"; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-      g.strokeStyle = '#FFFFFF'; g.lineWidth = 4; g.strokeText(F(o.hi, 'name'), lab.hx, lab.ty);
-      g.fillStyle = INK; g.fillText(F(o.hi, 'name'), lab.hx, lab.ty);
+      g.strokeStyle = '#FFFFFF'; g.lineWidth = 4; g.strokeText(mapLabel(o.hi), lab.hx, lab.ty);
+      g.fillStyle = INK; g.fillText(mapLabel(o.hi), lab.hx, lab.ty);
     }
     return { canvas: cv, spot: spot[0] };
   }
@@ -667,7 +669,7 @@ tr.tot td{font-weight:700;border-bottom:none;border-top:2px solid ${NAVY}}tr.cal
     const p = f.ps, tot = moneyLong(f.saving), row = (a, b, c) => `<tr><td>${a}</td><td class="r">${b}</td><td class="r">${c}</td></tr>`;
     return `<h2>${esc(title)}</h2><table><thead><tr><th></th><th class="r">In a government school</th><th class="r">In a Catholic school</th></tr></thead><tbody>`
       + row('Base amount', dollars(p.base), dollars(p.base)) + row('Loadings', dollars(p.load), dollars(p.load))
-      + row('Less parents&#39; contribution', '&mdash;', '&minus;' + dollars(p.ctc))
+      + row('Less parents&#39; contribution', '&mdash;', rnd(p.ctc) ? '&minus;' + dollars(p.ctc) : 'nil')
       + row('Schooling Resource Standard', dollars(p.srsG), dollars(p.srsC)) + row('NSW Government share', '75%', '21.4%')
       + row('NSW Government funding', dollars(p.gov), dollars(p.cath))
       + `<tr class="tot"><td>Saving to NSW taxpayers each year</td><td></td><td class="r">${dollars(p.save)}</td></tr>`
